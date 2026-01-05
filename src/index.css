@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    @apply bg-white text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 antialiased;
+  }
+}
