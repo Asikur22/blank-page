@@ -1,16 +1,77 @@
-# React + Vite
+# Blank Page
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A minimalist, distraction-free writing application designed for focus and simplicity. "Blank Page" provides a clean interface with essential tools for writers, storing everything locally in your browser for maximum privacy.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Distraction-Free Writing**: A clean, white (or dark) interface that lets you focus on your words.
+- **Multi-Page Support**: Create, manage, and switch between multiple documents via a collapsible sidebar.
+- **Auto-Save**: specialized local storage implementation ensures your work is saved instantly to your browser.
+- **Dark/Light Mode**: Toggle between themes to suit your lighting conditions.
+- **Rich Export Options**: Export your documents as `.txt` (Plain Text), `.jpg` (Image), or `.pdf` (Portable Document Format).
+- **Customization**:
+    - **Width Control**: Toggle between Standard, Wide, and Full-width layouts.
+    - **Full Screen**: Enter immersive full-screen mode.
+    - **Word Counter**: Track your progress with a toggleable word count.
+- **Privacy First**: No servers, no accounts. All data is stored in your browser's Local Storage.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Framework**: React 19 + Vite
+- **Styling**: Tailwind CSS v4
+- **State Management**: Zustand (with Persist middleware)
+- **Icons**: Lucide React
+- **Exporting**: html-to-image, jsPDF
+- **Utilities**: clsx, nanoid
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Prerequisites
+
+- Node.js (Latest LTS recommended)
+- npm or yarn
+
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd blank-page
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+4. Build for production:
+   ```bash
+   npm run build
+   ```
+
+## Docker Support
+
+This project includes a multi-stage Dockerfile for easy containerized deployment using Nginx.
+
+### Building the Image
+
+```bash
+docker build -t blank-page .
+```
+
+### Running the Container
+
+```bash
+docker run -p 8080:80 blank-page
+```
+
+Access the app at `http://localhost:8080`.
+
+## License
+
+This project is open-source and available under the MIT License.
