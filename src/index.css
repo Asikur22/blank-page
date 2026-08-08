@@ -81,13 +81,13 @@
     font-size: 0.9em;
   }
 
-  .prose-editor:not(pre) code {
+  .prose-editor :not(pre) code {
     background: #f4f4f5;
     border-radius: 0.25rem;
     padding: 0.1em 0.35em;
   }
 
-  .dark .prose-editor:not(pre) code {
+  .dark .prose-editor :not(pre) code {
     background: #27272a;
   }
 

@@ -16,6 +16,7 @@ export default function RichTextEditor({ pageId, content, isCustomTitle }) {
     content: content || '',
     contentType: 'markdown',
     immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
         class:

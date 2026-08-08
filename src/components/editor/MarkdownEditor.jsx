@@ -21,8 +21,9 @@ export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
   const handlePaste = (e) => {
     const html = e.clipboardData?.getData('text/html')
     if (!html || !html.trim()) return // allow default plain-text paste
-    e.preventDefault()
     const md = htmlToMarkdown(html)
+    if (!md) return // empty conversion — allow default paste
+    e.preventDefault()
     const el = e.target
     const start = el.selectionStart
     const end = el.selectionEnd
