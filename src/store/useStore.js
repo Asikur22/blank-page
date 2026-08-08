@@ -22,8 +22,22 @@ export const useStore = create(
       showCounter: false,
       pageWidth: 'standard', // 'standard', 'wide', 'full'
 
+      editorMode: 'richtext',
+      showBubbleToolbar: true,
+      showFixedToolbar: true,
+
       toggleCounter: () => set((state) => ({ showCounter: !state.showCounter })),
       setPageWidth: (width) => set({ pageWidth: width }),
+
+      toggleEditorMode: () =>
+        set((state) => ({
+          editorMode: state.editorMode === 'richtext' ? 'markdown' : 'richtext',
+        })),
+      setEditorMode: (mode) => set({ editorMode: mode }),
+      toggleBubbleToolbar: () =>
+        set((state) => ({ showBubbleToolbar: !state.showBubbleToolbar })),
+      toggleFixedToolbar: () =>
+        set((state) => ({ showFixedToolbar: !state.showFixedToolbar })),
 
       addPage: () => {
         const newPage = createPage()
