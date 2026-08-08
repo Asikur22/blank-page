@@ -1,24 +1,38 @@
 
-import { Menu, Copy, Moon, Sun, Check, BookOpen, MoreHorizontal, Maximize, Minimize, Type, Download, MoveHorizontal } from 'lucide-react'
+import { Menu, Copy, Moon, Sun, Check, BookOpen, MoreHorizontal, Maximize, Minimize, Type, Download, MoveHorizontal, FileCode, FileText, MessageSquare, PanelTop } from 'lucide-react'
 import Sidebar from './Sidebar'
 import { useStore } from '../store/useStore'
 import { useState, useEffect } from 'react'
 import clsx from 'clsx'
 import * as htmlToImage from 'html-to-image'
 import { jsPDF } from 'jspdf'
+import { countWordsFromMarkdown } from '../lib/markdown'
 
 
 export default function Layout({ children }) {
-  const { isSidebarOpen, toggleSidebar, activePageId, pages, showCounter, toggleCounter, pageWidth, setPageWidth } = useStore()
+  const {
+    isSidebarOpen,
+    toggleSidebar,
+    activePageId,
+    pages,
+    showCounter,
+    toggleCounter,
+    pageWidth,
+    setPageWidth,
+    editorMode,
+    toggleEditorMode,
+    showBubbleToolbar,
+    toggleBubbleToolbar,
+    showFixedToolbar,
+    toggleFixedToolbar,
+  } = useStore()
   const [copied, setCopied] = useState(false)
   const [showMoreMenu, setShowMoreMenu] = useState(false)
   const [isFullScreen, setIsFullScreen] = useState(false)
 
 
   const activePage = pages.find(p => p.id === activePageId)
-  const wordCount = activePage?.content 
-    ? activePage.content.trim().split(/\s+/).filter(w => w.length > 0).length 
-    : 0
+  const wordCount = countWordsFromMarkdown(activePage?.content || '')
 
   const toggleFullScreen = () => {
     if (!document.fullscreenElement) {
@@ -208,6 +222,36 @@ export default function Layout({ children }) {
                    onClick={() => setShowMoreMenu(false)}
                  />
                  <div className="absolute right-0 top-full mt-2 w-48 rounded-lg border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 z-50 animate-in fade-in zoom-in-95 origin-top-right">
+                   <button
+                     onClick={() => {
+                       toggleEditorMode()
+                       setShowMoreMenu(false)
+                     }}
+                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                   >
+                     {editorMode === 'richtext' ? <FileCode size={16} /> : <FileText size={16} />}
+                     <span>{editorMode === 'richtext' ? 'Markdown mode' : 'Rich-text mode'}</span>
+                   </button>
+                   <button
+                     onClick={() => {
+                       toggleBubbleToolbar()
+                       setShowMoreMenu(false)
+                     }}
+                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                   >
+                     <MessageSquare size={16} />
+                     <span>{showBubbleToolbar ? 'Disable Bubble' : 'Enable Bubble'}</span>
+                   </button>
+                   <button
+                     onClick={() => {
+                       toggleFixedToolbar()
+                       setShowMoreMenu(false)
+                     }}
+                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                   >
+                     <PanelTop size={16} />
+                     <span>{showFixedToolbar ? 'Disable Fixed' : 'Enable Fixed'}</span>
+                   </button>
                    <button
                      onClick={() => {
                         toggleCounter()
