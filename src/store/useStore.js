@@ -27,7 +27,11 @@ export const useStore = create(
       showFixedToolbar: true,
 
       toggleCounter: () => set((state) => ({ showCounter: !state.showCounter })),
-      setPageWidth: (width) => set({ pageWidth: width }),
+      setPageWidth: (width) =>
+        set((state) => ({
+          pageWidth: width,
+          ...(width === 'full' && state.isSidebarOpen ? { isSidebarOpen: false } : {}),
+        })),
 
       toggleEditorMode: () =>
         set((state) => ({
@@ -45,6 +49,22 @@ export const useStore = create(
           pages: [newPage, ...state.pages],
           activePageId: newPage.id,
         }))
+      },
+
+      /** Create a page from imported file content and focus it. */
+      importPage: ({ title, content }) => {
+        const newPage = {
+          ...createPage(),
+          title: title || 'Imported page',
+          content: content || '',
+          isCustomTitle: true,
+        }
+        set((state) => ({
+          pages: [newPage, ...state.pages],
+          activePageId: newPage.id,
+          isSidebarOpen: true,
+        }))
+        return newPage.id
       },
 
       deletePage: (id) =>
@@ -68,6 +88,13 @@ export const useStore = create(
       setActivePage: (id) => set({ activePageId: id }),
       
       toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+      hideSidebarIfFullWidth: () =>
+        set((state) => {
+          if (state.pageWidth === 'full' && state.isSidebarOpen) {
+            return { isSidebarOpen: false }
+          }
+          return {}
+        }),
       initStore: () =>
         set((state) => {
           if (state.pages.length === 0) {

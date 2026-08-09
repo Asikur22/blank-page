@@ -117,6 +117,39 @@
     color: #60a5fa;
   }
 
+  .prose-editor u {
+    text-decoration: underline;
+  }
+
+  .prose-editor mark {
+    background-color: #fef08a;
+    border-radius: 0.15em;
+    padding: 0.05em 0.15em;
+    color: inherit;
+  }
+
+  .dark .prose-editor mark {
+    background-color: #854d0e;
+    color: #fef9c3;
+  }
+
+  .prose-editor img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.85em 0;
+    border-radius: 0.25rem;
+  }
+
+  .prose-editor img.ProseMirror-selectednode {
+    outline: 2px solid #a1a1aa;
+    outline-offset: 2px;
+  }
+
+  .dark .prose-editor img.ProseMirror-selectednode {
+    outline-color: #71717a;
+  }
+
   .prose-editor p.is-editor-empty:first-child::before {
     color: #d4d4d8;
     content: attr(data-placeholder);
