@@ -67,10 +67,16 @@ docker build -t blank-page .
 ### Running the Container
 
 ```bash
-docker run -p 8080:80 blank-page
+docker run -d --name blank-page -p 8990:80 blank-page
 ```
 
-Access the app at `http://localhost:8080`.
+Or with Compose:
+
+```bash
+docker compose up -d --build --force-recreate
+```
+
+Access the app at `http://localhost:8990`.
 
 ## License
 

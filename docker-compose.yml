@@ -1,0 +1,39 @@
+name: blank-page
+
+services:
+  blank-page:
+    build: .
+    image: blank-page
+    container_name: blank-page
+    ports:
+      - "8990:80"
+    restart: unless-stopped
+    x-casaos:
+      envs: []
+      ports:
+        - container: "80"
+          description:
+            en_us: Web UI port
+      volumes: []
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: blank-page
+  author: Asiqur Rahman
+  category: Utilities
+  description:
+    en_us: A minimalist, distraction-free writing app. Create and edit pages in rich text or Markdown, with local browser storage, version history, and export to Markdown, HTML, TXT, JPG, and PDF.
+  developer: Asiqur Rahman
+  hostname: ""
+  icon: "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/joplin.png"
+  index: /
+  is_uncontrolled: false
+  port_map: "8990"
+  scheme: http
+  store_app_id: blank-page
+  tagline:
+    en_us: Distraction-free writing, self-hosted
+  title:
+    en_us: Blank Page
