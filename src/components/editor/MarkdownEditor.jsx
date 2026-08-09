@@ -6,21 +6,41 @@ import {
   imageFilesFromDataTransfer,
   markdownImageSnippet,
 } from '../../lib/imageCompress'
+import { LARGE_EDIT_CHARS, SNAPSHOT_IDLE_MS } from '../../lib/pageHistory'
 
 export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
   const updatePage = useStore((s) => s.updatePage)
+  const savePageSnapshot = useStore((s) => s.savePageSnapshot)
+  const undoModeSwitch = useStore((s) => s.undoModeSwitch)
+  const redoModeSwitch = useStore((s) => s.redoModeSwitch)
   const hideSidebarIfFullWidth = useStore((s) => s.hideSidebarIfFullWidth)
   const textareaRef = useRef(null)
+  const idleTimerRef = useRef(null)
+  const lastContentRef = useRef(content || '')
 
-  const persist = (newContent) => {
+  const persist = (newContent, { snapshotLabel } = {}) => {
     const updates = { content: newContent }
     if (!isCustomTitle) {
       updates.title = titleFromMarkdown(newContent)
     }
     updatePage(pageId, updates)
+
+    const delta = Math.abs(newContent.length - lastContentRef.current.length)
+    lastContentRef.current = newContent
+
+    if (snapshotLabel) {
+      savePageSnapshot(pageId, { source: 'auto', label: snapshotLabel })
+    } else if (delta >= LARGE_EDIT_CHARS) {
+      savePageSnapshot(pageId, { source: 'auto', label: 'After large edit' })
+    }
+
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+    idleTimerRef.current = setTimeout(() => {
+      savePageSnapshot(pageId, { source: 'auto', label: 'Auto save' })
+    }, SNAPSHOT_IDLE_MS)
   }
 
-  const insertAtCursor = (snippet) => {
+  const insertAtCursor = (snippet, snapshotLabel) => {
     const el = textareaRef.current
     const start = el?.selectionStart ?? content.length
     const end = el?.selectionEnd ?? content.length
@@ -31,7 +51,7 @@ export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
     const block =
       (needsLead ? '\n\n' : '') + snippet + (needsTrail ? '\n\n' : '')
     const next = before + block + after
-    persist(next)
+    persist(next, { snapshotLabel })
     requestAnimationFrame(() => {
       if (!el) return
       const pos = before.length + block.length
@@ -42,6 +62,17 @@ export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
 
   const handleChange = (e) => {
     persist(e.target.value)
+  }
+
+  const handleKeyDown = (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
+    if (e.shiftKey) {
+      if (redoModeSwitch()) e.preventDefault()
+      return
+    }
+    if (useStore.getState().modeSwitchPending && undoModeSwitch()) {
+      e.preventDefault()
+    }
   }
 
   const handlePaste = (e) => {
@@ -59,26 +90,30 @@ export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
             console.error('Image insert failed', err)
           }
         }
-        if (parts.length) insertAtCursor(parts.join('\n\n'))
+        if (parts.length) insertAtCursor(parts.join('\n\n'), 'After image')
       })()
       return
     }
 
     const html = e.clipboardData?.getData('text/html')
-    if (!html || !html.trim()) return // allow default plain-text paste
+    if (!html || !html.trim()) return
     const md = htmlToMarkdown(html)
-    if (!md) return // empty conversion — allow default paste
+    if (!md) return
     e.preventDefault()
     const el = e.target
     const start = el.selectionStart
     const end = el.selectionEnd
     const next = content.slice(0, start) + md + content.slice(end)
-    persist(next)
+    persist(next, md.length >= LARGE_EDIT_CHARS ? { snapshotLabel: 'After paste' } : undefined)
     requestAnimationFrame(() => {
       const pos = start + md.length
       el.selectionStart = el.selectionEnd = pos
     })
   }
+
+  useEffect(() => {
+    lastContentRef.current = content || ''
+  }, [pageId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -91,12 +126,19 @@ export default function MarkdownEditor({ pageId, content, isCustomTitle }) {
     textareaRef.current?.focus()
   }, [pageId])
 
+  useEffect(() => {
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+    }
+  }, [])
+
   return (
     <textarea
       ref={textareaRef}
       value={content}
       onChange={handleChange}
       onPaste={handlePaste}
+      onKeyDown={handleKeyDown}
       onFocus={hideSidebarIfFullWidth}
       placeholder="Start writing..."
       spellCheck={false}

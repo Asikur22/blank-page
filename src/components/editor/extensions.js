@@ -14,6 +14,7 @@ import Image from '@tiptap/extension-image'
 import { Extension } from '@tiptap/core'
 import { pasteWithoutFormatting } from './pastePlain'
 import { ImagePasteDrop } from './imagePasteDrop'
+import { ModeSwitchHistory } from './modeSwitchHistory'
 
 const PastePlainShortcut = Extension.create({
   name: 'pastePlainShortcut',
@@ -32,6 +33,10 @@ export const editorExtensions = [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4, 5, 6] },
     link: false,
+    undoRedo: {
+      depth: 100,
+      newGroupDelay: 500,
+    },
   }),
   Markdown,
   Link.configure({
@@ -61,6 +66,7 @@ export const editorExtensions = [
     inline: false,
   }),
   ImagePasteDrop,
+  ModeSwitchHistory,
   PastePlainShortcut,
 ]
 

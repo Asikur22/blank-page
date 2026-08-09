@@ -4,8 +4,10 @@ import {
   compressImageFileToDataUrl,
   imageFilesFromDataTransfer,
 } from '../../lib/imageCompress'
+import { useStore } from '../../store/useStore'
 
 async function insertCompressedImages(editor, files) {
+  const pageId = useStore.getState().activePageId
   for (const file of files) {
     try {
       const src = await compressImageFileToDataUrl(file)
@@ -14,6 +16,12 @@ async function insertCompressedImages(editor, files) {
     } catch (err) {
       console.error('Image insert failed', err)
     }
+  }
+  if (pageId) {
+    useStore.getState().savePageSnapshot(pageId, {
+      source: 'auto',
+      label: 'After image',
+    })
   }
 }
 

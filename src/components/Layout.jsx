@@ -1,9 +1,9 @@
 
-import { Copy, Moon, Sun, Check, BookOpen, MoreHorizontal, Maximize, Minimize, Type, Download, Upload, MoveHorizontal, FileCode, FileText, MessageSquare, PanelTop } from 'lucide-react'
+import { Copy, Moon, Sun, Check, BookOpen, MoreHorizontal, Maximize, Minimize, Type, Download, Upload, MoveHorizontal, FileCode, FileText, MessageSquare, PanelTop, ArrowUp, History } from 'lucide-react'
 import Sidebar from './Sidebar'
 import ExportDialog from './ExportDialog'
 import { useStore } from '../store/useStore'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import clsx from 'clsx'
 import { jsPDF } from 'jspdf'
 import { countWordsFromMarkdown } from '../lib/markdown'
@@ -16,6 +16,7 @@ import {
   capturePageJpeg,
 } from '../lib/fileTransfer'
 import { version as appVersion } from '../../package.json'
+import { formatSnapshotTime } from '../lib/pageHistory'
 
 
 export default function Layout({ children }) {
@@ -35,6 +36,9 @@ export default function Layout({ children }) {
     showFixedToolbar,
     toggleFixedToolbar,
     importPage,
+    pageSnapshots,
+    savePageSnapshot,
+    restorePageSnapshot,
   } = useStore()
   const [copied, setCopied] = useState(false)
   const [showMoreMenu, setShowMoreMenu] = useState(false)
@@ -43,6 +47,7 @@ export default function Layout({ children }) {
   const [showExportDialog, setShowExportDialog] = useState(false)
   const [exportBusyId, setExportBusyId] = useState(null)
   const [toast, setToast] = useState(null)
+  const [showGoTop, setShowGoTop] = useState(false)
   const importInputRef = useRef(null)
   const toastTimerRef = useRef(null)
 
@@ -56,21 +61,61 @@ export default function Layout({ children }) {
     setIsMac(/Mac|iPhone|iPod|iPad/.test(navigator.platform) || navigator.userAgent.includes('Mac'))
   }, [])
 
+  useEffect(() => {
+    const updateGoTop = () => {
+      const doc = document.documentElement
+      const longPage = doc.scrollHeight > window.innerHeight * 1.4
+      const scrolled = window.scrollY > 360
+      setShowGoTop(longPage && scrolled)
+    }
+    updateGoTop()
+    window.addEventListener('scroll', updateGoTop, { passive: true })
+    window.addEventListener('resize', updateGoTop)
+    const ro = new ResizeObserver(updateGoTop)
+    ro.observe(document.documentElement)
+    return () => {
+      window.removeEventListener('scroll', updateGoTop)
+      window.removeEventListener('resize', updateGoTop)
+      ro.disconnect()
+    }
+  }, [activePageId])
+
   // ⌘⇧M / Ctrl+Shift+M — toggle rich-text ↔ markdown
+  // ⌘S / Ctrl+S — save version
   useEffect(() => {
     const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+      if (!(e.metaKey || e.ctrlKey)) return
+      if (e.shiftKey && e.key.toLowerCase() === 'm') {
         e.preventDefault()
         toggleEditorMode()
+        return
+      }
+      if (!e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        const id = useStore.getState().activePageId
+        if (!id) return
+        useStore.getState().savePageSnapshot(id, {
+          source: 'manual',
+          label: 'Saved version',
+        })
+        showToast('Version saved')
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleEditorMode])
+  }, [toggleEditorMode, showToast])
 
   const activePage = pages.find(p => p.id === activePageId)
   const wordCount = countWordsFromMarkdown(activePage?.content || '')
   const modeShortcutLabel = isMac ? '⌘⇧M' : 'Ctrl+Shift+M'
+  const saveVersionShortcutLabel = isMac ? '⌘S' : 'Ctrl+S'
+  const pageContent = activePage?.content || ''
+  const pageSizeLabel = useMemo(
+    () => formatByteSize(new TextEncoder().encode(pageContent).length),
+    [pageContent]
+  )
+  const activeSnapshots = pageSnapshots[activePageId] || []
+
 
   const toggleFullScreen = () => {
     if (!document.fullscreenElement) {
@@ -355,6 +400,53 @@ export default function Layout({ children }) {
                      <Download size={16} />
                      <span>Export…</span>
                    </button>
+                   <button
+                     onClick={() => {
+                       if (!activePageId) return
+                       savePageSnapshot(activePageId, {
+                         source: 'manual',
+                         label: 'Saved version',
+                       })
+                       setShowMoreMenu(false)
+                       showToast('Version saved')
+                     }}
+                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 border-t border-zinc-100 dark:border-zinc-800/50 mt-1 pt-2"
+                   >
+                     <History size={16} />
+                     <span className="flex-1 text-left">Save version</span>
+                     <span className="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">{saveVersionShortcutLabel}</span>
+                   </button>
+                   {activeSnapshots.length > 0 && (
+                     <div className="mt-1 max-h-40 overflow-y-auto border-t border-zinc-100 pt-1 dark:border-zinc-800/50">
+                       <div className="px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                         Versions
+                       </div>
+                       {activeSnapshots.slice(0, 10).map((snap, index) => (
+                         <button
+                           key={snap.id}
+                           type="button"
+                           onClick={() => {
+                             if (!activePageId) return
+                             restorePageSnapshot(activePageId, snap.id)
+                             setShowMoreMenu(false)
+                             showToast('Version restored')
+                           }}
+                           className="flex w-full flex-col items-start rounded-md px-3 py-1.5 text-left text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                         >
+                           <span className="truncate w-full">
+                             <span className="tabular-nums text-zinc-400">
+                               {activeSnapshots.length - index}.
+                             </span>{' '}
+                             {snap.label}
+                           </span>
+                           <span className="text-[10px] text-zinc-400">
+                             {formatSnapshotTime(snap.createdAt)}
+                             {snap.source === 'manual' ? ' · manual' : ' · auto'}
+                           </span>
+                         </button>
+                       ))}
+                     </div>
+                   )}
                  </div>
                </>
              )}
@@ -393,15 +485,39 @@ export default function Layout({ children }) {
         </div>
       )}
 
+      {showGoTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="fixed bottom-10 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-md transition hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          title="Go to top"
+          aria-label="Go to top"
+        >
+          <ArrowUp size={18} />
+        </button>
+      )}
+
       <div
         aria-hidden="true"
         className="pointer-events-none fixed bottom-3 right-3 z-40 select-none text-[11px] tabular-nums text-zinc-400 dark:text-zinc-600"
       >
+        {pageSizeLabel}
+        <span className="mx-1.5 text-zinc-300 dark:text-zinc-700">·</span>
         v{appVersion}
       </div>
 
     </div>
   )
+}
+
+function formatByteSize(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`
+  if (bytes < 1024 * 1024) {
+    const kb = bytes / 1024
+    return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`
+  }
+  const mb = bytes / (1024 * 1024)
+  return `${mb < 10 ? mb.toFixed(2) : mb.toFixed(1)} MB`
 }
 
 function ThemeToggle() {

@@ -12,6 +12,7 @@ import clsx from 'clsx'
 import { tip } from './toolbarTips'
 import { pasteWithoutFormatting } from './pastePlain'
 import { compressImageFileToDataUrl } from '../../lib/imageCompress'
+import { useStore } from '../../store/useStore'
 
 function ToolButton({ onClick, active, title, children, disabled }) {
   return (
@@ -83,6 +84,13 @@ export default function FixedToolbar({ editor }) {
       const src = await compressImageFileToDataUrl(file)
       const alt = (file.name || 'image').replace(/\.[^.]+$/, '')
       editor.chain().focus().setImage({ src, alt }).run()
+      const pageId = useStore.getState().activePageId
+      if (pageId) {
+        useStore.getState().savePageSnapshot(pageId, {
+          source: 'auto',
+          label: 'After image',
+        })
+      }
     } catch (err) {
       console.error('Image insert failed', err)
     }
